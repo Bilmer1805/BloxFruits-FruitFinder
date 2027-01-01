@@ -376,35 +376,35 @@ task.spawn(function()
 end)
 
 print("Auto Farm V2 development version loaded")
--- AUTOMATIC SEA DETECTION
+--========================================
+-- SEA DETECTION AND DISPLAY
+--========================================
 
-local function getCurrentSea()
-    local seas = {
-        [2753915549] = "First Sea",
-        [4442272183] = "Second Sea",
-        [7449423635] = "Third Sea"
-    }
+local SeaIDs = {
+    [2753915549] = "First Sea",
+    [4442272183] = "Second Sea",
+    [7449423635] = "Third Sea"
+}
 
-    return seas[game.PlaceId] or "Unknown Sea"
-end
-
-print("Current Sea: " .. getCurrentSea())
--- SHOW CURRENT SEA IN MENU
-
-local seaDisplay = Instance.new("TextLabel")
-seaDisplay.Name = "SeaDisplay"
-seaDisplay.Size = UDim2.new(1, -20, 0, 30)
-seaDisplay.Position = UDim2.fromOffset(10, 315)
-seaDisplay.BackgroundTransparency = 1
-seaDisplay.TextColor3 = Color3.fromRGB(0, 255, 150)
-seaDisplay.TextScaled = true
-seaDisplay.Parent = frame
+local seaLabel = Instance.new("TextLabel")
+seaLabel.Name = "SeaLabel"
+seaLabel.Size = UDim2.new(1, -20, 0, 30)
+seaLabel.Position = UDim2.fromOffset(10, 315)
+seaLabel.BackgroundTransparency = 1
+seaLabel.TextColor3 = Color3.fromRGB(0, 255, 150)
+seaLabel.TextScaled = true
+seaLabel.Parent = frame
 
 frame.Size = UDim2.fromOffset(300, 355)
 
-task.spawn(function()
-    while gui.Parent do
-        seaDisplay.Text = "Sea: " .. getCurrentSea()
-        task.wait(2)
+local function updateSea()
+    local currentSea = SeaIDs[game.PlaceId]
+
+    if currentSea then
+        seaLabel.Text = "Sea: " .. currentSea
+    else
+        seaLabel.Text = "Sea: Unknown (" .. game.PlaceId .. ")"
     end
-end)
+end
+
+updateSea()
