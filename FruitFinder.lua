@@ -211,3 +211,147 @@ end
 local function updateESP(fruits)
     local root = getRoot()
     local present = {}
+     for _, fruit in ipairs(fruits) do
+        present[fruit] = true
+
+        if espEnabled then
+            addMarker(fruit)
+
+            local marker = marked[fruit]
+            local part = fruitPart(fruit)
+
+            if marker and part and root then
+                local distance = (root.Position - part.Position).Magnitude
+                marker.label.Text =
+                    fruit.Name .. "\n" ..
+                    math.floor(distance) .. " studs"
+            end
+        end
+    end
+
+    for fruit in pairs(marked) do
+        if not present[fruit] or not espEnabled then
+            removeMarker(fruit)
+        end
+    end
+end
+
+local function stopMovement()
+    if activeTween then
+        activeTween:Cancel()
+        activeTween = nil
+    end
+end
+
+local function moveToFruit(fruit)
+    local root = getRoot()
+    local part = fruitPart(fruit)
+
+    if not root or not part then return end
+
+    local distance = (root.Position - part.Position).Magnitude
+    if distance < 5 then return end
+
+    stopMovement()
+
+    local destination = part.Position + Vector3.new(0, 2, 0)
+    local duration = distance / flightSpeed
+
+    activeTween = TweenService:Create(
+        root,
+        TweenInfo.new(duration, Enum.EasingStyle.Linear),
+        {CFrame = CFrame.new(destination)}
+    )
+
+    activeTween:Play()
+end
+
+toggle.MouseButton1Click:Connect(function()
+    enabled = not enabled
+    toggle.Text = enabled and "AUTO FIND: ON" or "AUTO FIND: OFF"
+    status.Text = enabled and "Searching: ON" or "Searching: OFF"
+
+    if not enabled then
+        stopMovement()
+    end
+end)
+
+espToggle.MouseButton1Click:Connect(function()
+    espEnabled = not espEnabled
+    espToggle.Text = espEnabled and "FRUIT ESP: ON" or "FRUIT ESP: OFF"
+end)
+
+speedBox.FocusLost:Connect(function()
+    local number = tonumber(speedBox.Text)
+
+    if number and number >= 5 and number <= 300 then
+        flightSpeed = number
+    else
+        speedBox.Text = tostring(flightSpeed)
+    end
+end)
+
+-- Draggable menu
+local dragging = false
+local dragStart
+local startPosition
+
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPosition = frame.Position
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+
+        frame.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+task.spawn(function()
+    local previousTarget = nil
+
+    while gui.Parent do
+        local fruits = getFruits()
+        local nearest, distance = getNearest(fruits)
+
+        updateESP(fruits)
+
+        if nearest then
+            nearestLabel.Text =
+                "Nearest: " .. nearest.Name ..
+                " (" .. math.floor(distance) .. " studs)"
+        else
+            nearestLabel.Text = "Nearest fruit: None detected"
+        end
+
+        if enabled and nearest then
+            if nearest ~= previousTarget or not activeTween then
+                moveToFruit(nearest)
+                previousTarget = nearest
+            end
+        else
+            previousTarget = nil
+            stopMovement()
+        end
+
+        task.wait(1)
+    end
+end)
+
+print("Fruit Finder loaded")
