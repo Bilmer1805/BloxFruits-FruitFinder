@@ -577,7 +577,10 @@ local function moveToEnemy(enemy)
 
     end
 
-    return distance <= attackDistance
+local actualDistance =
+    (root.Position - enemyRoot.Position).Magnitude
+
+return actualDistance <= attackDistance + 3
 
 end
 
