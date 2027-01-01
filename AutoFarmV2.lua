@@ -430,10 +430,166 @@ local function findNearestEnemy(enemyName)
 
     return nearest
 end
+--========================================
+-- AUTO FARM V2.1
+-- MOVEMENT AND COMBAT TEST
+--========================================
+
+local attackDistance = 12
+local hoverHeight = 8
+local attackDelay = 0.3
+
+local function getCombatTool()
+
+    local character = player.Character
+    if not character then
+        return nil
+    end
+
+    -- Check equipped weapon
+    local equipped = character:FindFirstChildOfClass("Tool")
+
+    if equipped then
+        return equipped
+    end
+
+    -- Equip first available tool
+    local backpack = player:FindFirstChild("Backpack")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+    if backpack and humanoid then
+
+        local tool = backpack:FindFirstChildOfClass("Tool")
+
+        if tool then
+            humanoid:EquipTool(tool)
+            return tool
+        end
+
+    end
+
+    return nil
+
+end
+
+local function attackEnemy(enemy)
+
+    local character = player.Character
+
+    if not character or not enemy then
+        return
+    end
+
+    local tool = getCombatTool()
+
+    if tool then
+
+        if tool.Parent == character then
+            tool:Activate()
+
+            statusLabel.Text = "Status: Attacking enemy"
+        else
+            statusLabel.Text = "Status: Equipping weapon"
+        end
+
+    else
+
+        statusLabel.Text = "Status: No weapon equipped"
+
+    end
+
+end
+
+local function moveToEnemy(enemy)
+
+    local character = player.Character
+
+    if not character then
+        return false
+    end
+
+    local root = character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+    local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+
+    if not root or not humanoid or not enemyRoot then
+        return false
+    end
+
+    local distance = (root.Position - enemyRoot.Position).Magnitude
+
+    if farmMode == "Above" then
+
+        local targetPosition =
+            enemyRoot.Position + Vector3.new(0, hoverHeight, 0)
+
+        if distance > attackDistance then
+            humanoid:MoveTo(targetPosition)
+        end
+
+    else
+
+        if distance > 6 then
+            humanoid:MoveTo(enemyRoot.Position)
+        end
+
+    end
+
+    return distance <= attackDistance
+
+end
+
+--========================================
+-- MAIN AUTO FARM LOOP
+--========================================
 
 task.spawn(function()
+
     while gui.Parent do
+
         if autoFarm and currentQuest then
+
+            local enemy = findNearestEnemy(currentQuest.enemyName)
+
+            if enemy then
+
+                local enemyHumanoid =
+                    enemy:FindFirstChildOfClass("Humanoid")
+
+                if enemyHumanoid and enemyHumanoid.Health > 0 then
+
+                    local inRange = moveToEnemy(enemy)
+
+                    if inRange then
+
+                        attackEnemy(enemy)
+
+                    else
+
+                        statusLabel.Text =
+                            "Status: Moving towards enemy"
+
+                    end
+
+                end
+
+            else
+
+                statusLabel.Text =
+                    "Status: Waiting for enemy"
+
+            end
+
+        end
+
+        task.wait(attackDelay)
+
+    end
+
+end)
+
+print("Auto Farm V2.1 combat test loaded")
 
             local enemy = findNearestEnemy(currentQuest.enemyName)
 
