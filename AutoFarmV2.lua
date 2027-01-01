@@ -591,24 +591,4 @@ end)
 
 print("Auto Farm V2.1 combat test loaded")
 
-            local enemy = findNearestEnemy(currentQuest.enemyName)
-
-            if enemy then
-                local character = player.Character
-                local humanoid = character
-                    and character:FindFirstChildOfClass("Humanoid")
-
-                local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
-
-                if humanoid and enemyRoot then
-                    humanoid:MoveTo(enemyRoot.Position)
-                    statusLabel.Text = "Status: Moving to enemy"
-                end
-            else
-                statusLabel.Text = "Status: Enemy not found"
-            end
-        end
-
-        task.wait(1)
-    end
 end)
