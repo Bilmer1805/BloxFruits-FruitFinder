@@ -188,3 +188,26 @@ local function addMarker(fruit)
     local billboard = Instance.new("BillboardGui")
     billboard.Adornee = part
     billboard.Size = UDim2.fromOffset(180, 55)
+ billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.MaxDistance = 100000
+    billboard.Parent = gui
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.fromScale(1, 1)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(255, 235, 50)
+    label.TextStrokeTransparency = 0
+    label.TextScaled = true
+    label.Parent = billboard
+
+    marked[fruit] = {
+        highlight = highlight,
+        billboard = billboard,
+        label = label
+    }
+end
+
+local function updateESP(fruits)
+    local root = getRoot()
+    local present = {}
