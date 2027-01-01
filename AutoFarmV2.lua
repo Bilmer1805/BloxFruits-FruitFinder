@@ -389,3 +389,22 @@ local function getCurrentSea()
 end
 
 print("Current Sea: " .. getCurrentSea())
+-- SHOW CURRENT SEA IN MENU
+
+local seaDisplay = Instance.new("TextLabel")
+seaDisplay.Name = "SeaDisplay"
+seaDisplay.Size = UDim2.new(1, -20, 0, 30)
+seaDisplay.Position = UDim2.fromOffset(10, 315)
+seaDisplay.BackgroundTransparency = 1
+seaDisplay.TextColor3 = Color3.fromRGB(0, 255, 150)
+seaDisplay.TextScaled = true
+seaDisplay.Parent = frame
+
+frame.Size = UDim2.fromOffset(300, 355)
+
+task.spawn(function()
+    while gui.Parent do
+        seaDisplay.Text = "Sea: " .. getCurrentSea()
+        task.wait(2)
+    end
+end)
