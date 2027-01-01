@@ -519,14 +519,15 @@ local function moveToEnemy(enemy)
 
     local distance = (root.Position - enemyRoot.Position).Magnitude
 
-    if farmMode == "Above" then
+   if farmMode == "Above" then
 
-        local targetPosition =
-            enemyRoot.Position + Vector3.new(0, hoverHeight, 0)
+    local targetPosition =
+        enemyRoot.Position + Vector3.new(0, hoverHeight, 0)
 
-        if distance > attackDistance then
-            humanoid:MoveTo(targetPosition)
-        end
+    root.CFrame = CFrame.lookAt(
+        targetPosition,
+        enemyRoot.Position
+    )
 
     else
 
