@@ -344,28 +344,13 @@ task.spawn(function()
 
             end
 
-            if autoFarm then
-
-                if currentQuest then
-
-                    statusLabel.Text =
-                        "Status: Quest selected"
-
-                else
-
-                    statusLabel.Text =
-                        "Status: Waiting for quest data"
-
-                end
-
-            else
-
-                statusLabel.Text = "Status: Idle"
-
-            end
+if not autoFarm then
+    statusLabel.Text = "Status: Idle"
+elseif not currentQuest then
+    statusLabel.Text = "Status: Waiting for quest data"
+end
 
         else
-
             levelLabel.Text = "Level: Not detected"
             questLabel.Text = "Quest: Unavailable"
             statusLabel.Text = "Status: Waiting for data"
