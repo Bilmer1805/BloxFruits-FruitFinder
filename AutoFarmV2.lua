@@ -376,3 +376,16 @@ task.spawn(function()
 end)
 
 print("Auto Farm V2 development version loaded")
+-- AUTOMATIC SEA DETECTION
+
+local function getCurrentSea()
+    local seas = {
+        [2753915549] = "First Sea",
+        [4442272183] = "Second Sea",
+        [7449423635] = "Third Sea"
+    }
+
+    return seas[game.PlaceId] or "Unknown Sea"
+end
+
+print("Current Sea: " .. getCurrentSea())
