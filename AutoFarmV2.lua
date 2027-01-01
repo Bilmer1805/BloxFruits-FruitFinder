@@ -436,7 +436,7 @@ end
 --========================================
 
 local attackDistance = 12
-local hoverHeight = 8
+local hoverHeight = 15
 local attackDelay = 0.3
 
 local function getCombatTool()
