@@ -95,15 +95,17 @@ local function fruitPart(object)
 end
 
 local function isFruit(object)
-    if not (
-        object:IsA("Tool")
-        or object:IsA("Model")
-        or object:IsA("BasePart")
-    ) then
+    if not object:IsA("Tool") then
         return false
     end
 
-    if not string.find(string.lower(object.Name), "fruit", 1, true) then
+    if not object:FindFirstChild("Handle") then
+        return false
+    end
+
+    local name = string.lower(object.Name)
+
+    if not string.find(name, "fruit", 1, true) then
         return false
     end
 
@@ -111,10 +113,13 @@ local function isFruit(object)
         return false
     end
 
-    return fruitPart(object) ~= nil
-end
+    if player:FindFirstChild("Backpack")
+        and object:IsDescendantOf(player.Backpack) then
+        return false
+    end
 
-local function getFruits()
+    return true
+end
     local fruits = {}
 
     for _, object in ipairs(Workspace:GetDescendants()) do
