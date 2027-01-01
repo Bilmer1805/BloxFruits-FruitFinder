@@ -1,43 +1,190 @@
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
+-- Fruit Finder - experimental version
+-- Detection, ESP, nearest target, movement and draggable UI
 
-local fruitFinderEnabled = false
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local oldGui = playerGui:FindFirstChild("FruitFinderGUI")
+if oldGui then
+    oldGui:Destroy()
+end
+
+local enabled = false
+local espEnabled = true
 local flightSpeed = 50
+local activeTween = nil
+local marked = {}
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "FruitFinderGUI"
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 250, 0, 180)
-frame.Position = UDim2.new(0.5, -125, 0.5, -90)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Size = UDim2.fromOffset(280, 245)
+frame.Position = UDim2.fromOffset(25, 120)
+frame.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+frame.BorderSizePixel = 0
+frame.Active = true
 frame.Parent = gui
 
-local toggle = Instance.new("TextButton")
-toggle.Size = UDim2.new(0, 220, 0, 50)
-toggle.Position = UDim2.new(0, 15, 0, 20)
-toggle.Text = "Fruit Finder: OFF"
-toggle.Parent = frame
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = frame
 
-toggle.MouseButton1Click:Connect(function()
-    fruitFinderEnabled = not fruitFinderEnabled
-    toggle.Text = fruitFinderEnabled and "Fruit Finder: ON" or "Fruit Finder: OFF"
-end)
+local function makeLabel(text, y, height)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -20, 0, height)
+    label.Position = UDim2.fromOffset(10, y)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextScaled = true
+    label.Parent = frame
+    return label
+end
+
+local title = makeLabel("🍎 FRUIT FINDER", 8, 30)
+
+local status = makeLabel("Searching: OFF", 45, 25)
+
+local function makeButton(text, y)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -20, 0, 35)
+    button.Position = UDim2.fromOffset(10, y)
+    button.Text = text
+    button.TextScaled = true
+    button.BackgroundColor3 = Color3.fromRGB(55, 90, 145)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Parent = frame
+    return button
+end
+
+local toggle = makeButton("AUTO FIND: OFF", 78)
+local espToggle = makeButton("FRUIT ESP: ON", 119)
 
 local speedBox = Instance.new("TextBox")
-speedBox.Size = UDim2.new(0, 220, 0, 40)
-speedBox.Position = UDim2.new(0, 15, 0, 90)
-speedBox.Text = tostring(flightSpeed)
-speedBox.PlaceholderText = "Enter flight speed"
+speedBox.Size = UDim2.new(1, -20, 0, 35)
+speedBox.Position = UDim2.fromOffset(10, 160)
+speedBox.Text = "50"
+speedBox.PlaceholderText = "Movement speed"
+speedBox.TextScaled = true
 speedBox.Parent = frame
 
-speedBox.FocusLost:Connect(function()
-    local speed = tonumber(speedBox.Text)
-    if speed and speed > 0 then
-        flightSpeed = speed
-    end
-end)
+local nearestLabel = makeLabel("Nearest fruit: None", 203, 28)
 
-print("Fruit Finder GUI loaded!")
+local function getRoot()
+    local character = player.Character
+    return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function fruitPart(object)
+    if object:IsA("Tool") then
+        return object:FindFirstChild("Handle")
+    elseif object:IsA("Model") then
+        return object.PrimaryPart
+            or object:FindFirstChild("Handle", true)
+    elseif object:IsA("BasePart") then
+        return object
+    end
+end
+
+local function isFruit(object)
+    if not (
+        object:IsA("Tool")
+        or object:IsA("Model")
+        or object:IsA("BasePart")
+    ) then
+        return false
+    end
+
+    if not string.find(string.lower(object.Name), "fruit", 1, true) then
+        return false
+    end
+
+    if player.Character and object:IsDescendantOf(player.Character) then
+        return false
+    end
+
+    return fruitPart(object) ~= nil
+end
+
+local function getFruits()
+    local fruits = {}
+
+    for _, object in ipairs(Workspace:GetDescendants()) do
+        if isFruit(object) then
+            local nested = false
+            local parent = object.Parent
+
+            while parent and parent ~= Workspace do
+                if isFruit(parent) then
+                    nested = true
+                    break
+                end
+                parent = parent.Parent
+            end
+
+            if not nested then
+                table.insert(fruits, object)
+            end
+        end
+    end
+
+    return fruits
+end
+
+local function getNearest(fruits)
+    local root = getRoot()
+    if not root then return nil, math.huge end
+
+    local nearest = nil
+    local shortest = math.huge
+
+    for _, fruit in ipairs(fruits) do
+        local part = fruitPart(fruit)
+
+        if part and part:IsA("BasePart") then
+            local distance = (root.Position - part.Position).Magnitude
+
+            if distance < shortest then
+                shortest = distance
+                nearest = fruit
+            end
+        end
+    end
+
+    return nearest, shortest
+end
+
+local function removeMarker(fruit)
+    local marker = marked[fruit]
+
+    if marker then
+        marker.highlight:Destroy()
+        marker.billboard:Destroy()
+        marked[fruit] = nil
+    end
+end
+
+local function addMarker(fruit)
+    if marked[fruit] then return end
+
+    local part = fruitPart(fruit)
+    if not part or not part:IsA("BasePart") then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Adornee = fruit
+    highlight.FillColor = Color3.fromRGB(255, 180, 0)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = gui
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Adornee = part
+    billboard.Size = UDim2.fromOffset(180, 55)
