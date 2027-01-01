@@ -411,3 +411,63 @@ local function updateSea()
 end
 
 updateSea()
+--========================================
+-- AUTO FARM MOVEMENT TEST
+--========================================
+
+local function findNearestEnemy(enemyName)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+
+    if not root then
+        return nil
+    end
+
+    local nearest = nil
+    local shortestDistance = math.huge
+
+    for _, object in ipairs(workspace:GetDescendants()) do
+        if object:IsA("Model") and object.Name == enemyName then
+
+            local humanoid = object:FindFirstChildOfClass("Humanoid")
+            local enemyRoot = object:FindFirstChild("HumanoidRootPart")
+
+            if humanoid and enemyRoot and humanoid.Health > 0 then
+                local distance = (root.Position - enemyRoot.Position).Magnitude
+
+                if distance < shortestDistance then
+                    shortestDistance = distance
+                    nearest = object
+                end
+            end
+        end
+    end
+
+    return nearest
+end
+
+task.spawn(function()
+    while gui.Parent do
+        if autoFarm and currentQuest then
+
+            local enemy = findNearestEnemy(currentQuest.enemyName)
+
+            if enemy then
+                local character = player.Character
+                local humanoid = character
+                    and character:FindFirstChildOfClass("Humanoid")
+
+                local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+
+                if humanoid and enemyRoot then
+                    humanoid:MoveTo(enemyRoot.Position)
+                    statusLabel.Text = "Status: Moving to enemy"
+                end
+            else
+                statusLabel.Text = "Status: Enemy not found"
+            end
+        end
+
+        task.wait(1)
+    end
+end)
