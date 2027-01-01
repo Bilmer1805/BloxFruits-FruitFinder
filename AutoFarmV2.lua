@@ -435,7 +435,7 @@ end
 -- MOVEMENT AND COMBAT TEST
 --========================================
 
-local attackDistance = 12
+local attackDistance = 15
 local hoverHeight = 15
 local attackDelay = 0.3
 
@@ -500,6 +500,49 @@ local function attackEnemy(enemy)
 
 end
 
+--========================================
+-- STABLE HOVER SYSTEM
+--========================================
+
+local hoverAttachment = nil
+local hoverConstraint = nil
+
+local function stopHover()
+    if hoverConstraint then
+        hoverConstraint:Destroy()
+        hoverConstraint = nil
+    end
+
+    if hoverAttachment then
+        hoverAttachment:Destroy()
+        hoverAttachment = nil
+    end
+end
+
+local function maintainHover(root, targetPosition)
+
+    if not hoverConstraint
+        or hoverConstraint.Parent ~= root then
+
+        stopHover()
+
+        hoverAttachment = Instance.new("Attachment")
+        hoverAttachment.Parent = root
+
+        hoverConstraint = Instance.new("AlignPosition")
+        hoverConstraint.Mode =
+            Enum.PositionAlignmentMode.OneAttachment
+
+        hoverConstraint.Attachment0 = hoverAttachment
+        hoverConstraint.ApplyAtCenterOfMass = true
+        hoverConstraint.MaxForce = 100000
+        hoverConstraint.MaxVelocity = 100
+        hoverConstraint.Responsiveness = 40
+        hoverConstraint.Parent = root
+    end
+
+    hoverConstraint.Position = targetPosition
+end
 local function moveToEnemy(enemy)
 
     local character = player.Character
@@ -524,10 +567,7 @@ local function moveToEnemy(enemy)
     local targetPosition =
         enemyRoot.Position + Vector3.new(0, hoverHeight, 0)
 
-    root.CFrame = CFrame.lookAt(
-        targetPosition,
-        enemyRoot.Position
-    )
+  maintainHover(root, targetPosition)
 
     else
 
