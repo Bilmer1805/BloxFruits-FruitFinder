@@ -120,8 +120,8 @@ local function isFruit(object)
 
     return true
 end
-    local fruits = {}
-
+local function getFruits()
+ local fruits = {}
     for _, object in ipairs(Workspace:GetDescendants()) do
         if isFruit(object) then
             local nested = false
