@@ -29,15 +29,18 @@ local previousLevel = nil
 -- Higher eligible minLevel takes priority.
 
 local QuestData = {
-
-    -- Example structure:
-    -- {
-    --     minLevel = 1,
-    --     maxLevel = 9,
-    --     questName = "Example Quest",
-    --     enemyName = "Example Enemy"
-    -- },
-
+    {
+        minLevel = 60,
+        maxLevel = 74,
+        questName = "Desert Bandits",
+        enemyName = "Desert Bandit"
+    },
+    {
+        minLevel = 75,
+        maxLevel = 89,
+        questName = "Desert Officers",
+        enemyName = "Desert Officer"
+    }
 }
 
 --========================================
